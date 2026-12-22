@@ -43,10 +43,19 @@ section{display:none}section.on{display:block;animation:in .2s}
 .st{border:1px solid var(--warn);color:var(--warn);background:none;border-radius:99px;padding:7px 12px;font:inherit;font-size:13px}.st.on{border-color:var(--ac);background:var(--ac);color:#06251a;font-weight:600}
 .x{background:none;border:0;color:var(--mu);font-size:13px;text-decoration:underline;padding:4px 0}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(14,17,22,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
-nav button{flex:1;background:none;border:0;color:var(--mu);font:inherit;font-size:13px;padding:10px;border-radius:12px}
+nav button{flex:1;white-space:nowrap;background:none;border:0;color:var(--mu);font:inherit;font-size:12.5px;padding:10px 2px;border-radius:12px}
 nav button.on{color:var(--ac);background:var(--card);font-weight:600}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-200%);background:var(--ac);color:#06251a;font-weight:600;padding:12px 18px;border-radius:99px;transition:.3s;width:max-content;max-width:92vw;text-align:center;visibility:hidden}
 #toast.on{transform:translate(-50%,0);visibility:visible}#toast.e{background:var(--bad);color:#2b0505}
+.pessoa{padding:14px 0;border-bottom:1px solid var(--line)}.pessoa:last-child{border:0}
+.pessoa .item{border:0;padding:0 0 6px}
+.ent{display:flex;justify-content:space-between;gap:12px;width:100%;background:none;border:0;color:var(--tx);font:inherit;font-size:14px;text-align:left;padding:8px 0 8px 12px;border-left:2px solid var(--line)}
+.ent span:last-child{white-space:nowrap}
+.sec{width:100%;background:none;border:1px solid var(--line);color:var(--tx);border-radius:16px;font:inherit;padding:14px;margin-top:10px}
+.sec.del{color:var(--bad);border-color:var(--bad)}
+#rform{display:none;border:1px solid var(--ac)}#rform.on{display:block}
+#rform input[type=text]{background:var(--bg)}#rform .valor{padding:4px 0}#rform #rvalor{width:100%;background:none;border:0;outline:0;color:var(--tx);text-align:center;font-size:40px;font-weight:700}
+.chip.on{background:var(--ac)}
 </style></head><body><main>
 <header><h1 id="titulo">Novo gasto</h1><button id="net"></button></header>
 
@@ -69,9 +78,29 @@ nav button.on{color:var(--ac);background:var(--card);font-weight:600}
     <div class="row mu"><span>Pago <b id="rpago">—</b></span><span style="text-align:right">Falta <b id="rfalta">—</b></span></div></div>
   <div class="card row"><div><div class="mu">Receitas</div><b id="rrec">—</b></div><div><div class="mu">Sobra</div><b id="rsobra">—</b></div></div>
   <label>A pagar · toque para marcar</label><div class="card" id="pagar"></div>
-  <label>A receber · toque para marcar</label><div class="card" id="receber"></div>
   <label>Gastos do mês</label><div class="card" id="gastos"></div>
   <div class="mu" id="ratual"></div>
+</section>
+
+<section id="rec">
+  <div class="chips" id="recmes" style="margin-bottom:12px"></div>
+  <div class="card"><div class="mu" id="tmes">Conecte a planilha em Ajustes</div><div class="big" id="ttotal">—</div><div class="mu">de receitas no mês</div>
+    <div class="bar"><i id="tbar"></i></div>
+    <div class="row mu"><span>Recebido <b id="trec">—</b></span><span style="text-align:right">Falta <b id="tfalta">—</b></span></div></div>
+  <button class="btn" id="nova" type="button" style="margin:0 0 12px">＋ Nova receita</button>
+  <form class="card" id="rform" autocomplete="off">
+    <b id="rtit"></b>
+    <div class="valor"><input id="rvalor" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da receita"></div>
+    <div id="rquem"><label>De quem</label><div class="chips" id="fonte"></div><input id="outra" type="text" placeholder="Nome" style="display:none;margin-top:10px"></div>
+    <label>Descrição</label><input id="rdesc" type="text" placeholder="Ex.: pagamento, internet">
+    <div id="rrep"><label>Repete?</label><div class="chips" id="modo"></div><div id="rn"><label>Quantas parcelas</label><div class="chips" id="vezes"></div></div></div>
+    <div id="ralc"><label>Aplicar em</label><div class="chips" id="alcance"></div></div>
+    <div class="mu" id="raviso" style="margin-top:10px"></div>
+    <button class="btn">Salvar</button>
+    <button class="sec del" id="rexcluir" type="button">Excluir receita</button>
+    <button class="sec" id="rcancelar" type="button">Cancelar</button>
+  </form>
+  <label>Por pessoa · toque no botão para marcar, na linha para editar</label><div class="card" id="receber"></div>
 </section>
 
 <section id="hist"><div class="card" id="lista"></div></section>
@@ -83,7 +112,7 @@ nav button.on{color:var(--ac);background:var(--card);font-weight:600}
     <button class="btn" id="salvar" type="button">Salvar e testar</button></div>
 </section>
 </main>
-<nav><button data-t="novo" class="on">＋ Lançar</button><button data-t="mes">Mês</button><button data-t="hist">Histórico</button><button data-t="ajustes">Ajustes</button></nav>
+<nav><button data-t="novo" class="on">＋ Lançar</button><button data-t="mes">Mês</button><button data-t="rec">Receitas</button><button data-t="hist">Histórico</button><button data-t="ajustes">Ajustes</button></nav>
 <div id="toast" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -93,16 +122,17 @@ const gravar=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 let itens=ler('itens',[]),cfg=ler('cfg',{}),meses=ler('meses',[]),quando=ler('quando',''),verMes=null,origens=ler('origens',[]);
 let centavos=0,enviando=false;
-const sel={forma:'Pix',origem:ler('ultima',''),parcelas:1,meses:null};
+const sel={forma:'Pix',origem:ler('ultima',''),parcelas:1,meses:null,fonte:null,modo:'um',vezes:2,alcance:'um'};
+let rcent=0,editando=null;
 const hoje=()=>new Date();
 const nomeMes=d=>MESES[d.getMonth()]+' '+d.getFullYear();
 const mesMais=n=>{const d=hoje();return nomeMes(new Date(d.getFullYear(),d.getMonth()+n,1))};
 
-function chips(id,ops,rot){
+function chips(id,ops,rot,depois){
   const box=$(id);box.textContent='';
   if(!ops.includes(sel[id]))sel[id]=ops[0];
   ops.forEach(o=>{const b=document.createElement('button');b.type='button';b.className='chip'+(sel[id]===o?' on':'');
-    b.textContent=rot?rot(o):o;b.onclick=()=>{sel[id]=o;desenharForm()};box.appendChild(b)});
+    b.textContent=rot?rot(o):o;b.onclick=()=>{sel[id]=o;(depois||desenharForm)()};box.appendChild(b)});
 }
 function desenharForm(){
   chips('forma',['Pix','Dinheiro','Débito','Crédito']);
@@ -136,7 +166,7 @@ $('form').addEventListener('submit',e=>{
 async function enviar(){
   if(enviando||!cfg.url||!navigator.onLine)return false;
   enviando=true;desenharRede();
-  const fila=itens.filter(i=>i.status_envio!=='ok').reverse().slice(0,20);
+  const fila=itens.filter(i=>i.status_envio!=='ok'&&!(i.acao&&i.status_envio==='erro')).reverse().slice(0,20);
   let ok=false;
   try{
     const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -148,6 +178,7 @@ async function enviar(){
     if(d.meses){meses=d.meses;quando=hoje().toLocaleString('pt-BR');gravar('meses',meses);gravar('quando',quando)}
     if(d.origens&&d.origens.length){origens=d.origens;gravar('origens',origens)}
     gravar('itens',itens.slice(0,300).concat(itens.slice(300).filter(i=>i.status_envio!=='ok')));
+    const falha=d.resultados.find(x=>!x.ok);if(falha&&fila.some(i=>i.id===falha.id&&i.acao))aviso('Não salvou: '+falha.erro,true);
     ok=true;
   }catch(e){ if(e.message==='Chave inválida')aviso('Chave inválida. Confira em Ajustes.',true) }
   enviando=false;desenhar();desenharForm();
@@ -156,7 +187,7 @@ async function enviar(){
 }
 
 function desenharRede(){
-  const p=itens.filter(i=>i.status_envio!=='ok').length;
+  const p=itens.filter(i=>i.status_envio!=='ok'&&!(i.acao&&i.status_envio==='erro')).length;
   $('net').textContent=!cfg.url?'Configurar planilha':enviando?'Enviando…':!navigator.onLine?'Sem internet'+(p?' · '+p:''):p?p+' pendente'+(p>1?'s':''):'Em dia ✓';
 }
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
@@ -177,7 +208,7 @@ function desenharMes(){
   $('rsobra').style.color=m.sobra<0?'var(--bad)':'var(--ac)';
   $('rbar').style.width=(m.gastos?Math.min(100,m.pago/m.gastos*100):0)+'%';
   $('ratual').textContent='Atualizado em '+quando;
-  for(const [quadro,sim,nao] of [['pagar','Pago','Pendente'],['receber','Recebido','A receber']]){
+  for(const [quadro,sim,nao] of [['pagar','Pago','Pendente']]){
     const c=$(quadro);c.textContent='';
     m[quadro].filter(x=>x.total!==0).forEach(x=>{
       const fila=itens.find(i=>i.acao&&i.status_envio!=='ok'&&i.mes===m.mes&&i.quadro===quadro&&i.nome===x.nome);
@@ -193,9 +224,90 @@ function desenharMes(){
     a.append(el('b',null,x.descricao),el('div','mu',x.origem+(x.de?' · '+x.parc+'/'+x.de:'')+' · '+x.status));
     row.append(a,el('b',null,brl(x.valor)));g.append(row)});
 }
+const pendentes=m=>itens.filter(i=>i.acao==='receita'&&i.status_envio!=='ok'&&i.mes===m);
+const statusDe=(m,x)=>{const f=itens.find(i=>i.acao==='marcar'&&i.status_envio!=='ok'&&i.mes===m.mes&&i.quadro==='receber'&&i.nome===x);
+  return f?f.status:(m.receber.find(p=>p.nome===x)||{}).status||'A receber'};
+function desenharRec(){
+  const box=$('recmes');box.textContent='';
+  if(!meses.length)return;
+  if(!meses.some(m=>m.mes===verMes))verMes=(meses.find(m=>m.mes===mesMais(0))||meses[0]).mes;
+  meses.forEach(m=>{const b=el('button','chip'+(m.mes===verMes?' on':''),m.mes);b.type='button';b.onclick=()=>{verMes=m.mes;fecharForm();desenharMes();desenharRec()};box.append(b)});
+  const m=meses.find(x=>x.mes===verMes),c=$('receber');c.textContent='';
+  $('tmes').textContent=m.mes;
+  if(!m.entradas){c.textContent='Toque no botão do topo para atualizar.';return}
+  let total=0,recebido=0;
+  const nomes=[...new Set(m.receber.map(p=>p.nome).concat(m.entradas.map(e=>e.fonte)))];
+  nomes.forEach(nome=>{
+    const es=m.entradas.filter(e=>e.fonte===nome);if(!es.length)return;
+    const soma=es.reduce((s,e)=>s+e.valor,0),st=statusDe(m,nome),ok=st==='Recebido';
+    total+=soma;if(ok)recebido+=soma;
+    const bloco=el('div','pessoa'),top=el('div','item'),a=el('div');
+    a.append(el('b',null,nome),el('div','mu',brl(soma)));
+    const b=el('button','st'+(ok?' on':''),ok?'Recebido ✓':'A receber');b.type='button';
+    b.onclick=()=>marcar(m.mes,'receber',nome,ok?'A receber':'Recebido');
+    top.append(a,b);bloco.append(top);
+    es.forEach(e=>{const l=el('button','ent');l.type='button';
+      const espera=pendentes(m.mes).some(p=>p.antes&&p.antes.fonte===e.fonte&&p.antes.descricao===e.descricao&&p.antes.valor===e.valor);
+      l.append(el('span',null,(e.descricao||'Sem descrição')+(e.de?' · '+e.parc+'/'+e.de:'')+(espera?' · aguardando envio':'')),el('span',null,brl(e.valor)+' ›'));
+      l.onclick=()=>abrirForm(e);bloco.append(l)});
+    c.append(bloco);
+  });
+  pendentes(m.mes).filter(p=>p.op==='nova').forEach(p=>{const row=el('div','item'),a=el('div');
+    a.append(el('b',null,p.fonte),el('div','tag p',(p.descricao||'Nova receita')+' · aguardando envio'));row.append(a,el('b',null,brl(p.valor)));c.append(row)});
+  if(!c.childNodes.length)c.textContent='Nenhuma receita neste mês.';
+  $('ttotal').textContent=brl(total);$('trec').textContent=brl(recebido);$('tfalta').textContent=brl(total-recebido);
+  $('tbar').style.width=(total?recebido/total*100:0)+'%';
+}
+const nomesConhecidos=()=>[...new Set(meses.flatMap(m=>(m.entradas||[]).map(e=>e.fonte)))];
+function desenharRForm(){
+  chips('fonte',nomesConhecidos().concat('Outra'),o=>o==='Outra'?'+ Outra':o,desenharRForm);
+  $('outra').style.display=sel.fonte==='Outra'?'':'none';
+  chips('modo',['um','mensal','parcelado'],o=>({um:'Só este mês',mensal:'Todo mês',parcelado:'Parcelado'}[o]),desenharRForm);
+  $('rn').style.display=sel.modo==='parcelado'?'':'none';
+  chips('vezes',[2,3,4,5,6,7,8,9,10,11,12],n=>n+'×',desenharRForm);
+  chips('alcance',['um','adiante'],o=>o==='um'?'Só este mês':'Este e os próximos',desenharRForm);
+  const m=meses.find(x=>x.mes===verMes),nome=editando?editando.fonte:sel.fonte;
+  $('raviso').textContent=!editando&&m&&statusDe(m,nome)==='Recebido'?nome+' já está como Recebido neste mês: este valor entra como recebido. Desmarque se ainda não caiu.':'';
+}
+function abrirForm(e){
+  if(!meses.length)return aviso('Conecte a planilha primeiro',true);
+  editando=e||null;rcent=e?Math.round(e.valor*100):0;
+  $('rvalor').value=e?brl(e.valor):'';$('rdesc').value=e?e.descricao:'';$('outra').value='';
+  sel.fonte=null;sel.modo='um';sel.alcance='um';sel.vezes=2;
+  $('rtit').textContent=e?e.fonte+' · '+verMes:'Nova receita · '+verMes;
+  $('rquem').style.display=$('rrep').style.display=e?'none':'';
+  $('ralc').style.display=$('rexcluir').style.display=e?'':'none';
+  $('rform').classList.add('on');$('nova').style.display='none';desenharRForm();
+  $('rform').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fecharForm(){$('rform').classList.remove('on');$('nova').style.display='';editando=null}
+function mandarReceita(dados){
+  itens.unshift({id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),acao:'receita',mes:verMes,status_envio:'pendente',...dados});
+  gravar('itens',itens);fecharForm();aviso(navigator.onLine&&cfg.url?'Salvo ✓':'Salvo no celular ✓');desenhar();enviar();
+}
+const antesDe=e=>({fonte:e.fonte,descricao:e.descricao,valor:e.valor,parc:e.parc});
+$('nova').onclick=()=>abrirForm();
+$('rcancelar').onclick=fecharForm;
+$('rvalor').addEventListener('input',e=>{rcent=Math.min(Number(e.target.value.replace(/\D/g,''))||0,99999999);e.target.value=rcent?brl(rcent/100):''});
+$('rform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const fonte=editando?editando.fonte:(sel.fonte==='Outra'?$('outra').value.trim():sel.fonte);
+  if(!rcent)return aviso('Digite o valor',true);
+  if(!fonte)return aviso('Diga de quem é',true);
+  const base={fonte,descricao:$('rdesc').value.trim(),valor:rcent/100};
+  mandarReceita(editando?{...base,op:'editar',antes:antesDe(editando),adiante:sel.alcance==='adiante'}
+    :{...base,op:'nova',modo:sel.modo,de:sel.modo==='parcelado'?sel.vezes:1});
+});
+$('rexcluir').onclick=()=>{
+  const adiante=sel.alcance==='adiante',e=editando;
+  if(confirm('Excluir '+brl(e.valor)+' de '+e.fonte+(adiante?' deste mês em diante?':' de '+verMes+'?')))
+    mandarReceita({op:'excluir',fonte:e.fonte,descricao:e.descricao,valor:e.valor,antes:antesDe(e),adiante});
+};
+
 function desenhar(){
   desenharRede();
   desenharMes();
+  desenharRec();
   const l=$('lista');l.textContent='';
   const lanc=itens.filter(i=>!i.acao);
   if(!lanc.length){l.textContent='Nenhum lançamento ainda.';return}
@@ -213,8 +325,8 @@ let tt;function aviso(m,erro){const t=$('toast');t.textContent=m;t.className='on
 function aba(n){
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===n));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));
-  $('titulo').textContent={novo:'Novo gasto',mes:'Seu mês',hist:'Histórico',ajustes:'Ajustes'}[n];
-  if(n==='mes')enviar();
+  $('titulo').textContent={novo:'Novo gasto',mes:'Seu mês',rec:'Receitas',hist:'Histórico',ajustes:'Ajustes'}[n];
+  if(n==='mes'||n==='rec'){desenharMes();desenharRec();enviar()}
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>aba(b.dataset.t));
 $('net').onclick=()=>cfg.url?enviar():aba('ajustes');
