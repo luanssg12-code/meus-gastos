@@ -53,8 +53,11 @@ nav button.on{color:var(--ac);background:var(--card);font-weight:600}
 .ent span:last-child{white-space:nowrap}
 .sec{width:100%;background:none;border:1px solid var(--line);color:var(--tx);border-radius:16px;font:inherit;padding:14px;margin-top:10px}
 .sec.del{color:var(--bad);border-color:var(--bad)}
-#rform{display:none;border:1px solid var(--ac)}#rform.on{display:block}
-#rform input[type=text]{background:var(--bg)}#rform .valor{padding:4px 0}#rform #rvalor{width:100%;background:none;border:0;outline:0;color:var(--tx);text-align:center;font-size:40px;font-weight:700}
+#rform,#gform{display:none;border:1px solid var(--ac)}#rform.on,#gform.on{display:block}
+#rform input[type=text],#gform input[type=text]{background:var(--bg)}#gform select{background:var(--bg)}
+#gform .valor{padding:4px 0}#gvalor{width:100%;background:none;border:0;outline:0;color:var(--tx);text-align:center;font-size:40px;font-weight:700}
+button.item{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--tx);font:inherit;text-align:left}
+.pn{background:none;border:0;color:var(--tx);font:inherit;text-align:left;min-width:0}#rform .valor{padding:4px 0}#rform #rvalor{width:100%;background:none;border:0;outline:0;color:var(--tx);text-align:center;font-size:40px;font-weight:700}
 .chip.on{background:var(--ac)}
 </style></head><body><main>
 <header><h1 id="titulo">Novo gasto</h1><button id="net"></button></header>
@@ -78,7 +81,17 @@ nav button.on{color:var(--ac);background:var(--card);font-weight:600}
     <div class="row mu"><span>Pago <b id="rpago">—</b></span><span style="text-align:right">Falta <b id="rfalta">—</b></span></div></div>
   <div class="card row"><div><div class="mu">Receitas</div><b id="rrec">—</b></div><div><div class="mu">Sobra</div><b id="rsobra">—</b></div></div>
   <label>A pagar · toque para marcar</label><div class="card" id="pagar"></div>
-  <label>Gastos do mês</label><div class="card" id="gastos"></div>
+  <form class="card" id="gform" autocomplete="off">
+    <b id="gtit"></b>
+    <div class="valor"><input id="gvalor" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor do gasto"></div>
+    <label>Descrição</label><input id="gdesc" type="text">
+    <label>Cartão / forma de pagamento</label><select id="gorigem"></select>
+    <label>Aplicar em</label><div class="chips" id="galcance"></div>
+    <button class="btn">Salvar</button>
+    <button class="sec del" id="gexcluir" type="button">Excluir gasto</button>
+    <button class="sec" id="gcancelar" type="button">Cancelar</button>
+  </form>
+  <label>Gastos do mês · toque para editar</label><div class="card" id="gastos"></div>
   <div class="mu" id="ratual"></div>
 </section>
 
@@ -92,7 +105,8 @@ nav button.on{color:var(--ac);background:var(--card);font-weight:600}
     <b id="rtit"></b>
     <div class="valor"><input id="rvalor" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da receita"></div>
     <div id="rquem"><label>De quem</label><div class="chips" id="fonte"></div><input id="outra" type="text" placeholder="Nome" style="display:none;margin-top:10px"></div>
-    <label>Descrição</label><input id="rdesc" type="text" placeholder="Ex.: pagamento, internet">
+    <div id="rnomebox"><label id="rnomelabel">Nome (de quem)</label><input id="rnome" type="text"></div>
+    <div id="rcampos"><label>Descrição</label><input id="rdesc" type="text" placeholder="Ex.: pagamento, internet"></div>
     <div id="rrep"><label>Repete?</label><div class="chips" id="modo"></div><div id="rn"><label>Quantas parcelas</label><div class="chips" id="vezes"></div></div></div>
     <div id="ralc"><label>Aplicar em</label><div class="chips" id="alcance"></div></div>
     <div class="mu" id="raviso" style="margin-top:10px"></div>
@@ -100,7 +114,7 @@ nav button.on{color:var(--ac);background:var(--card);font-weight:600}
     <button class="sec del" id="rexcluir" type="button">Excluir receita</button>
     <button class="sec" id="rcancelar" type="button">Cancelar</button>
   </form>
-  <label>Por pessoa · toque no botão para marcar, na linha para editar</label><div class="card" id="receber"></div>
+  <label>Toque no nome para renomear, na linha para editar</label><div class="card" id="receber"></div>
 </section>
 
 <section id="hist"><div class="card" id="lista"></div></section>
@@ -122,7 +136,8 @@ const gravar=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 let itens=ler('itens',[]),cfg=ler('cfg',{}),meses=ler('meses',[]),quando=ler('quando',''),verMes=null,origens=ler('origens',[]);
 let centavos=0,enviando=false;
-const sel={forma:'Pix',origem:ler('ultima',''),parcelas:1,meses:null,fonte:null,modo:'um',vezes:2,alcance:'um'};
+const sel={forma:'Pix',origem:ler('ultima',''),parcelas:1,meses:null,fonte:null,modo:'um',vezes:2,alcance:'um',galcance:'um'};
+let renomeando=null,gcent=0,gitem=null;
 let rcent=0,editando=null;
 const hoje=()=>new Date();
 const nomeMes=d=>MESES[d.getMonth()]+' '+d.getFullYear();
@@ -201,7 +216,7 @@ function desenharMes(){
   const box=$('vermes');box.textContent='';
   if(!meses.length){$('rmes').textContent='Conecte a planilha em Ajustes';return}
   if(!meses.some(m=>m.mes===verMes))verMes=(meses.find(m=>m.mes===mesMais(0))||meses[0]).mes;
-  meses.forEach(m=>{const b=el('button','chip'+(m.mes===verMes?' on':''),m.mes);b.onclick=()=>{verMes=m.mes;desenharMes()};box.append(b)});
+  meses.forEach(m=>{const b=el('button','chip'+(m.mes===verMes?' on':''),m.mes);b.onclick=()=>{verMes=m.mes;fecharGasto();desenharMes()};box.append(b)});
   const m=meses.find(x=>x.mes===verMes);
   $('rmes').textContent=m.mes;
   for(const [id,k] of [['rgastos','gastos'],['rpago','pago'],['rfalta','falta'],['rrec','receitas'],['rsobra','sobra']])$(id).textContent=brl(m[k]);
@@ -220,8 +235,8 @@ function desenharMes(){
     if(!c.childNodes.length)c.textContent='Nada neste mês.';
   }
   const g=$('gastos');g.textContent='';
-  m.itens.forEach(x=>{const row=el('div','item'),a=el('div');
-    a.append(el('b',null,x.descricao),el('div','mu',x.origem+(x.de?' · '+x.parc+'/'+x.de:'')+' · '+x.status));
+  m.itens.forEach(x=>{const row=el('button','item'),a=el('div');row.type='button';row.onclick=()=>abrirGasto(m,x);
+    a.append(el('b',null,x.descricao),el('div','mu',x.origem+(x.de?' · '+x.parc+'/'+x.de:'')+' · '+x.status+(itens.some(p=>p.acao==='gasto'&&p.status_envio==='pendente'&&p.mes===m.mes&&igual(p.antes,x))?' · aguardando envio':'')));
     row.append(a,el('b',null,brl(x.valor)));g.append(row)});
 }
 const pendentes=m=>itens.filter(i=>i.acao==='receita'&&i.status_envio!=='ok'&&i.mes===m);
@@ -242,7 +257,7 @@ function desenharRec(){
     const soma=es.reduce((s,e)=>s+e.valor,0),st=statusDe(m,nome),ok=st==='Recebido';
     total+=soma;if(ok)recebido+=soma;
     const bloco=el('div','pessoa'),top=el('div','item'),a=el('div');
-    a.append(el('b',null,nome),el('div','mu',brl(soma)));
+    const nb=el('button','pn');nb.type='button';nb.onclick=()=>abrirNome(nome);nb.append(el('b',null,nome+' ✎'),el('div','mu',brl(soma)));a.append(nb);
     const b=el('button','st'+(ok?' on':''),ok?'Recebido ✓':'A receber');b.type='button';
     b.onclick=()=>marcar(m.mes,'receber',nome,ok?'A receber':'Recebido');
     top.append(a,b);bloco.append(top);
@@ -266,21 +281,65 @@ function desenharRForm(){
   $('rn').style.display=sel.modo==='parcelado'?'':'none';
   chips('vezes',[2,3,4,5,6,7,8,9,10,11,12],n=>n+'×',desenharRForm);
   chips('alcance',['um','adiante'],o=>o==='um'?'Só este mês':'Este e os próximos',desenharRForm);
-  const m=meses.find(x=>x.mes===verMes),nome=editando?editando.fonte:sel.fonte;
+  const m=meses.find(x=>x.mes===verMes),nome=editando?editando.fonte:renomeando?'':sel.fonte;
   $('raviso').textContent=!editando&&m&&statusDe(m,nome)==='Recebido'?nome+' já está como Recebido neste mês: este valor entra como recebido. Desmarque se ainda não caiu.':'';
 }
 function abrirForm(e){
   if(!meses.length)return aviso('Conecte a planilha primeiro',true);
-  editando=e||null;rcent=e?Math.round(e.valor*100):0;
+  editando=e||null;renomeando=null;rcent=e?Math.round(e.valor*100):0;
   $('rvalor').value=e?brl(e.valor):'';$('rdesc').value=e?e.descricao:'';$('outra').value='';
   sel.fonte=null;sel.modo='um';sel.alcance='um';sel.vezes=2;
   $('rtit').textContent=e?e.fonte+' · '+verMes:'Nova receita · '+verMes;
   $('rquem').style.display=$('rrep').style.display=e?'none':'';
-  $('ralc').style.display=$('rexcluir').style.display=e?'':'none';
+  $('ralc').style.display=$('rexcluir').style.display=$('rnomebox').style.display=e?'':'none';
+  $('rnomelabel').textContent='Nome (de quem)';$('rnome').value=e?e.fonte:'';
+  $('rcampos').style.display=$('rvalor').parentNode.style.display='';
   $('rform').classList.add('on');$('nova').style.display='none';desenharRForm();
   $('rform').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function fecharForm(){$('rform').classList.remove('on');$('nova').style.display='';editando=null}
+function fecharForm(){$('rform').classList.remove('on');$('nova').style.display='';editando=null;renomeando=null}
+function abrirNome(nome){
+  abrirForm();renomeando=nome;
+  $('rtit').textContent='Renomear '+nome+' · '+verMes+' em diante';
+  for(const id of ['rquem','rrep','rcampos'])$(id).style.display='none';
+  $('rvalor').parentNode.style.display='none';$('rnomebox').style.display='';
+  $('rnomelabel').textContent='Novo nome';$('rnome').value=nome;$('raviso').textContent='';
+}
+const igual=(a,x)=>a&&a.origem===x.origem&&a.descricao===x.descricao&&a.valor===x.valor&&a.parc===x.parc;
+function abrirGasto(m,x){
+  gitem={mes:m.mes,x};gcent=Math.round(x.valor*100);sel.galcance='um';
+  $('gtit').textContent='Editar gasto · '+m.mes+(x.de?' · '+x.parc+'/'+x.de:'');
+  $('gvalor').value=brl(x.valor);$('gdesc').value=String(x.descricao);
+  const s=$('gorigem');s.textContent='';
+  [...new Set([String(x.origem),...origens,'Pix','Dinheiro','Débito'])].forEach(o=>s.append(new Option(o,o)));s.value=String(x.origem);
+  desenharGForm();$('gform').classList.add('on');$('gform').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function desenharGForm(){chips('galcance',['um','adiante'],o=>o==='um'?'Só este mês':'Este e os próximos',desenharGForm)}
+function fecharGasto(){$('gform').classList.remove('on');gitem=null}
+function mandarGasto(dados){
+  const {x,mes}=gitem,adiante=sel.galcance==='adiante';
+  const antes={origem:x.origem,descricao:x.descricao,valor:x.valor,parc:x.parc};
+  // mantém o Histórico igual ao que foi corrigido
+  itens=itens.filter(i=>{
+    if(i.acao||i.mes!==mes||i.descricao!==antes.descricao||i.valor!==antes.valor||i.origem!==antes.origem)return true;
+    if(dados.op==='excluir')return false;
+    Object.assign(i,{descricao:dados.descricao,valor:dados.valor,origem:dados.origem});return true;
+  });
+  itens.unshift({id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),acao:'gasto',mes,antes,adiante,status_envio:'pendente',...dados});
+  gravar('itens',itens);fecharGasto();aviso(navigator.onLine&&cfg.url?'Salvo ✓':'Salvo no celular ✓');desenhar();enviar();
+}
+$('gvalor').addEventListener('input',e=>{gcent=Math.min(Number(e.target.value.replace(/\D/g,''))||0,99999999);e.target.value=gcent?brl(gcent/100):''});
+$('gform').addEventListener('submit',e=>{
+  e.preventDefault();const desc=$('gdesc').value.trim();
+  if(!gcent)return aviso('Digite o valor',true);
+  if(!desc)return aviso('Diga o que foi',true);
+  mandarGasto({op:'editar',descricao:desc,valor:gcent/100,origem:$('gorigem').value});
+});
+$('gcancelar').onclick=fecharGasto;
+$('gexcluir').onclick=()=>{
+  if(confirm('Excluir '+gitem.x.descricao+(sel.galcance==='adiante'?' deste mês em diante?':' de '+gitem.mes+'?')))
+    mandarGasto({op:'excluir',descricao:gitem.x.descricao,valor:gitem.x.valor,origem:gitem.x.origem});
+};
 function mandarReceita(dados){
   itens.unshift({id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),acao:'receita',mes:verMes,status_envio:'pendente',...dados});
   gravar('itens',itens);fecharForm();aviso(navigator.onLine&&cfg.url?'Salvo ✓':'Salvo no celular ✓');desenhar();enviar();
@@ -291,7 +350,13 @@ $('rcancelar').onclick=fecharForm;
 $('rvalor').addEventListener('input',e=>{rcent=Math.min(Number(e.target.value.replace(/\D/g,''))||0,99999999);e.target.value=rcent?brl(rcent/100):''});
 $('rform').addEventListener('submit',e=>{
   e.preventDefault();
-  const fonte=editando?editando.fonte:(sel.fonte==='Outra'?$('outra').value.trim():sel.fonte);
+  if(renomeando){
+    const novo=$('rnome').value.trim();
+    if(!novo)return aviso('Digite o nome',true);
+    if(novo===renomeando)return fecharForm();
+    return mandarReceita({op:'renomear',fonte:novo,antes:{fonte:renomeando}});
+  }
+  const fonte=editando?$('rnome').value.trim():(sel.fonte==='Outra'?$('outra').value.trim():sel.fonte);
   if(!rcent)return aviso('Digite o valor',true);
   if(!fonte)return aviso('Diga de quem é',true);
   const base={fonte,descricao:$('rdesc').value.trim(),valor:rcent/100};
